@@ -37,8 +37,11 @@ try {
 const buf = new Uint8Array(raw.buffer, raw.byteOffset, raw.length);
 const n = buf.length;
 
-// Direct counters for words of up to 4 letters (codes below 27^4).
-const direct = new Int32Array(531441);
+// Direct counters for short words (codes below 27^directLen). On a small
+// input the 4-letter table's zeroing would cost more than it saves, so
+// only words of up to 3 letters go direct there.
+const directLen = n < 131072 ? 3 : 4;
+const direct = new Int32Array(directLen === 4 ? 531441 : 19683);
 const dcodes = [];
 
 // Hash table for words of 5..11 letters.
@@ -90,7 +93,7 @@ function growLong() {
 }
 
 function flush(start, len, code) {
-  if (len <= 4) {
+  if (len <= directLen) {
     if (direct[code] === 0) dcodes.push(code);
     direct[code]++;
     return;
